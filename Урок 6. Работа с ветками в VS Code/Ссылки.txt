@@ -1,0 +1,106 @@
+https://learn.microsoft.com/ru-ru/shows/visual-studio-code/using-git-with-visual-studio-code-official-beginner-tutorial
+
+Создай папку git-branches-practice на компьютере.
+
+Открой её в VS Code: Файл → Открыть папку.
+
+Открой панель Source Control (значок ветвления слева или Ctrl+Shift+G).
+
+Нажми Initialize Repository (Инициализировать репозиторий).
+
+Создай файл README.md с текстом "Практика веток".
+
+В панели Source Control нажми + (Stage), затем введи сообщение Initial commit и нажми ✓ Commit.
+
+Скриншот: левый нижний угол VS Code, где видно название ветки.
+
+Часть 3. Создание и переключение веток
+Задание 3.1
+Нажми на название ветки в левом нижнем углу.
+
+Выбери Create new branch...
+
+Введи имя feature/header.
+
+VS Code автоматически переключится на неё.
+
+Задание 3.2
+Снова нажми на название ветки → Create new branch...
+
+Создай ветку feature/footer.
+
+Задание 3.3
+Переключись обратно на feature/header:
+
+Нажми на название ветки → выбери из списка feature/header.
+
+Вопрос: как в списке понять, на какой ветке ты находишься сейчас?
+
+Часть 4. Работа внутри ветки
+Задание 4.1
+Находясь на feature/header:
+
+Создай файл header.html с любым текстом.
+
+В панели Source Control: Stage (+) → сообщение Add header → Commit (✓).
+
+Создай файл header.css, снова закоммить с сообщением Add header styles.
+
+Задание 4.2
+Переключись на feature/footer (через нижний угол).
+
+Создай файл footer.html.
+
+Закоммить с сообщением Add footer.
+
+Задание 4.3
+Переключись на main (через нижний угол).
+
+Вопросы (письменно):
+
+Видишь ли ты файлы header.html и footer.html в проводнике? Почему?
+
+Что произошло с файлами при переключении ветки?
+
+Часть 5. Слияние веток (Merge) через интерфейс
+Задание 5.1. Слияние без конфликта
+Убедись, что ты на main.
+
+Открой панель Source Control → нажми ... (три точки вверху) → Branch → Merge Branch...
+
+Выбери feature/header.
+
+Проверь, что файл header.html появился.
+
+Задание 5.2
+Тем же способом влей feature/footer в main.
+
+Скриншот: панель Source Control после слияния.
+
+Часть 6. Создание и решение конфликта
+Задание 6.1. Создай конфликт
+Находясь на main, открой header.html и поменяй первую строку на: Main version.
+
+Закоммить (Stage + Commit) с сообщением Change header on main.
+
+Переключись на feature/header.
+
+Поменяй ту же строку на: Feature version.
+
+Закоммить с сообщением Change header on feature.
+
+Вернись на main.
+
+Через ... → Branch → Merge Branch... выбери feature/header.
+
+Задание 6.2. Реши конфликт
+
+Часть 7. Удаление веток
+Задание 7.1
+В нижнем углу нажми на название ветки.
+
+В списке найди feature/header.
+
+Наведи на неё → появится значок корзины (или ПКМ → Delete Branch).
+
+Удали feature/header и feature/footer.

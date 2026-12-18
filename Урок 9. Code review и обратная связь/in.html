@@ -1,0 +1,783 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<title>Code Review — практическое задание</title>
+<style>
+  :root {
+    --bg: #0f172a; --panel: #1e293b; --panel2: #334155;
+    --text: #e2e8f0; --muted: #94a3b8; --accent: #38bdf8;
+    --ok: #22c55e; --warn: #f59e0b; --err: #ef4444;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+    background: var(--bg); color: var(--text); line-height: 1.5;
+  }
+  header {
+    padding: 24px; background: linear-gradient(135deg, #1e293b, #0f172a);
+    border-bottom: 1px solid var(--panel2);
+  }
+  header h1 { margin: 0 0 8px; font-size: 22px; }
+  header p { margin: 0; color: var(--muted); }
+  nav {
+    display: flex; flex-wrap: wrap; gap: 8px; padding: 12px 24px;
+    background: var(--panel); border-bottom: 1px solid var(--panel2);
+    position: sticky; top: 0; z-index: 10;
+  }
+  nav button {
+    background: var(--panel2); color: var(--text); border: 1px solid transparent;
+    padding: 8px 14px; border-radius: 8px; cursor: pointer; font-size: 14px;
+  }
+  nav button.active { border-color: var(--accent); color: var(--accent); }
+  main { max-width: 980px; margin: 0 auto; padding: 24px; }
+  section { display: none; }
+  section.active { display: block; }
+  h2 { margin-top: 0; color: var(--accent); }
+  h3 { margin: 20px 0 8px; }
+  .card {
+    background: var(--panel); border: 1px solid var(--panel2);
+    border-radius: 12px; padding: 16px; margin: 12px 0;
+  }
+  .muted { color: var(--muted); }
+  .pill { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 12px; }
+  .pill.req { background: rgba(239,68,68,.15); color: #fca5a5; }
+  .pill.rec { background: rgba(245,158,11,.15); color: #fcd34d; }
+  .pill.ok  { background: rgba(34,197,94,.15); color: #86efac; }
+  label { display: block; margin: 8px 0 4px; font-size: 14px; }
+  input[type=text], textarea, select {
+    width: 100%; background: #0b1220; color: var(--text);
+    border: 1px solid var(--panel2); border-radius: 8px;
+    padding: 8px 10px; font-family: inherit; font-size: 14px;
+  }
+  textarea { min-height: 80px; resize: vertical; }
+  button.primary {
+    background: var(--accent); color: #06263a; border: none;
+    padding: 10px 16px; border-radius: 8px; font-weight: 600; cursor: pointer;
+  }
+  button.ghost {
+    background: transparent; color: var(--accent); border: 1px solid var(--accent);
+    padding: 8px 14px; border-radius: 8px; cursor: pointer;
+  }
+  table { width: 100%; border-collapse: collapse; margin-top: 8px; }
+  th, td { padding: 8px; border-bottom: 1px solid var(--panel2); text-align: left; font-size: 14px; }
+  th { color: var(--muted); font-weight: 500; }
+  pre {
+    background: #0b1220; border: 1px solid var(--panel2); border-radius: 8px;
+    padding: 12px; overflow-x: auto; font-size: 13px;
+  }
+  code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
+  .pr-tabs { display: flex; gap: 8px; margin-bottom: 12px; }
+  .pr-tabs button {
+    background: var(--panel2); color: var(--text); border: 1px solid transparent;
+    padding: 6px 12px; border-radius: 8px; cursor: pointer;
+  }
+  .pr-tabs button.active { border-color: var(--accent); color: var(--accent); }
+  .file {
+    background: #0b1220; border: 1px solid var(--panel2); border-radius: 8px;
+    margin: 8px 0; padding: 10px 12px;
+  }
+  .file-head { display: flex; justify-content: space-between; align-items: center; }
+  .file-head .name { font-family: ui-monospace, monospace; font-size: 14px; }
+  .line { display: flex; font-family: ui-monospace, monospace; font-size: 13px; }
+  .line .ln { color: var(--muted); width: 34px; text-align: right; margin-right: 12px; user-select: none; }
+  .line.add { background: rgba(34,197,94,.08); }
+  .line.del { background: rgba(239,68,68,.08); }
+  .row { display: flex; gap: 12px; flex-wrap: wrap; }
+  .row > * { flex: 1 1 260px; }
+  .checklist label { display: flex; align-items: flex-start; gap: 8px; margin: 6px 0; }
+  .checklist input[type=checkbox] { margin-top: 4px; }
+  .progress { height: 8px; background: var(--panel2); border-radius: 999px; overflow: hidden; margin: 8px 0; }
+  .progress > div { height: 100%; width: 0; background: var(--accent); transition: width .3s; }
+  .result-good { color: var(--ok); }
+  .result-bad { color: var(--err); }
+  .result-warn { color: var(--warn); }
+  .footer { color: var(--muted); font-size: 13px; padding: 24px; text-align: center; }
+  details summary { cursor: pointer; color: var(--accent); }
+  .hint { background: rgba(56,189,248,.08); border-left: 3px solid var(--accent); padding: 8px 12px; border-radius: 6px; margin: 8px 0; font-size: 14px; }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>Code Review и обратная связь — практическое задание</h1>
+  <p>Всё выполняется в браузере. Репозиторий «виртуальный»: данные уже внутри страницы.</p>
+</header>
+
+<nav id="nav">
+  <button data-tab="intro" class="active">Введение</button>
+  <button data-tab="pr1">PR №1</button>
+  <button data-tab="pr2">PR №2</button>
+  <button data-tab="review">Ревью</button>
+  <button data-tab="ethics">Этика</button>
+  <button data-tab="author">Ответ автора</button>
+  <button data-tab="report">Итог</button>
+</nav>
+
+<main>
+
+<!-- ============ INTRO ============ -->
+<section id="intro" class="active">
+  <h2>🎯 Что нужно сделать</h2>
+  <p>Перед вами два Pull Request. Задача авторов была:</p>
+  <div class="card">
+    <b>Написать калькулятор в цикле:</b> запрашивать команду <code>+ - * / q</code>;
+    для арифметики — два числа и результат; при <code>/</code> на <code>0</code> — сообщение об ошибке;
+    на неизвестную команду — «Неизвестная команда»; на <code>q</code> — «Выход».
+    Разрешено только: <code>while</code>, <code>if</code>, <code>input</code>, <code>print</code>.
+  </div>
+  <p>Вы — ревьюер. Пройдите по вкладкам сверху и выполните:</p>
+  <ol>
+    <li><b>PR №1 / PR №2</b> — изучите код, файлы, README, описание PR.</li>
+    <li><b>Ревью</b> — отметьте соответствие задаче, найдите лишние файлы, добавьте ≥5 замечаний с типом «обязательное / рекомендательное».</li>
+    <li><b>Этика</b> — сформулируйте 5 правил и перепишите 2 замечания.</li>
+    <li><b>Ответ автора</b> — заполните комментарий «исправлено / не исправлено / @partner, прошу повторную проверку».</li>
+    <li><b>Итог</b> — посмотрите, что найдено, что пропущено, скачайте <code>review.md</code>.</li>
+  </ol>
+  <div class="hint">💡 Всё сохраняется автоматически в вашем браузере. Можно закрыть и вернуться.</div>
+  <div class="row">
+    <div class="card">
+      <b>Критерии (10 баллов)</b>
+      <ul>
+        <li>Соответствие задаче — 1</li>
+        <li>Шаблон описания PR — 1</li>
+        <li>Лишние файлы — 1</li>
+        <li>3 улучшения README — 1</li>
+        <li>≥5 замечаний с типом — 2</li>
+        <li>5 правил этики + 2 переписанных — 2</li>
+        <li>Ответ автора PR — 2</li>
+      </ul>
+    </div>
+    <div class="card">
+      <b>Прогресс</b>
+      <div class="progress"><div id="globalProgress"></div></div>
+      <div class="muted" id="globalProgressText">0%</div>
+      <button class="ghost" id="resetBtn">Сбросить всё</button>
+    </div>
+  </div>
+</section>
+
+<!-- ============ PR1 ============ -->
+<section id="pr1">
+  <h2>PR №1 — «Хороший, но с проблемами»</h2>
+  <div class="card">
+    <b>Описание PR:</b>
+    <pre>Сделал калькулятор</pre>
+    <div class="muted">Ветка: <code>feature/calc-v1 → main</code></div>
+  </div>
+  <div id="pr1Files"></div>
+</section>
+
+<!-- ============ PR2 ============ -->
+<section id="pr2">
+  <h2>PR №2 — «Есть баги и мусор»</h2>
+  <div class="card">
+    <b>Описание PR:</b>
+    <pre>готово</pre>
+    <div class="muted">Ветка: <code>feature/calc-v2 → main</code></div>
+  </div>
+  <div id="pr2Files"></div>
+</section>
+
+<!-- ============ REVIEW ============ -->
+<section id="review">
+  <h2>📝 Ревью</h2>
+
+  <h3>1. Соответствие задаче</h3>
+  <div class="row">
+    <div class="card">
+      <b>PR №1</b>
+      <div class="checklist" id="checkPr1"></div>
+    </div>
+    <div class="card">
+      <b>PR №2</b>
+      <div class="checklist" id="checkPr2"></div>
+    </div>
+  </div>
+
+  <h3>2. Шаблон описания PR (4–5 пунктов)</h3>
+  <textarea id="prTemplate" placeholder="## Что сделано&#10;## Зачем&#10;## Как проверить&#10;## Что осталось / ограничения"></textarea>
+
+  <h3>3. Лишние файлы</h3>
+  <div class="checklist" id="extraFiles"></div>
+
+  <h3>4. README — 3 обязательных улучшения</h3>
+  <input type="text" id="readme1" placeholder="1.">
+  <input type="text" id="readme2" placeholder="2.">
+  <input type="text" id="readme3" placeholder="3.">
+
+  <h3>5. Замечания (минимум 5)</h3>
+  <table id="issuesTable">
+    <thead>
+      <tr><th>PR</th><th>Файл</th><th>Строка</th><th>Что не так</th><th>Тип</th><th></th></tr>
+    </thead>
+    <tbody></tbody>
+  </table>
+  <div class="row" style="margin-top:8px">
+    <select id="newIssuePr"><option>PR №1</option><option>PR №2</option></select>
+    <input type="text" id="newIssueFile" placeholder="файл, напр. calc.py">
+    <input type="text" id="newIssueLine" placeholder="строка">
+    <input type="text" id="newIssueText" placeholder="что не так и почему">
+    <select id="newIssueType"><option value="req">обязательное</option><option value="rec">рекомендательное</option></select>
+    <button class="primary" id="addIssue">Добавить</button>
+  </div>
+</section>
+
+<!-- ============ ETHICS ============ -->
+<section id="ethics">
+  <h2>💬 Этика обратной связи</h2>
+  <h3>5 правил</h3>
+  <input type="text" id="rule1" placeholder="1.">
+  <input type="text" id="rule2" placeholder="2.">
+  <input type="text" id="rule3" placeholder="3.">
+  <input type="text" id="rule4" placeholder="4.">
+  <input type="text" id="rule5" placeholder="5.">
+
+  <h3>Перепишите 2 замечания этично</h3>
+  <div class="row">
+    <div class="card">
+      <label>Было</label>
+      <textarea id="rewrite1Before" placeholder="грубое замечание"></textarea>
+      <label>Стало</label>
+      <textarea id="rewrite1After" placeholder="этичное замечание"></textarea>
+    </div>
+    <div class="card">
+      <label>Было</label>
+      <textarea id="rewrite2Before" placeholder="грубое замечание"></textarea>
+      <label>Стало</label>
+      <textarea id="rewrite2After" placeholder="этичное замечание"></textarea>
+    </div>
+  </div>
+</section>
+
+<!-- ============ AUTHOR ============ -->
+<section id="author">
+  <h2>🔁 Ответ автора PR</h2>
+  <div class="card">
+    <label>Что исправлено в той же ветке (по одному пункту на строку)</label>
+    <textarea id="authorFixed" placeholder="проверка деления на ноль&#10;регистр q"></textarea>
+    <label>Что не исправлено и почему</label>
+    <textarea id="authorNotFixed" placeholder="переименование переменных — оставил, т.к. ..."></textarea>
+    <label class="checklist"><input type="checkbox" id="authorSameBranch"> исправления сделаны в той же ветке (не новый PR)</label>
+    <label class="checklist"><input type="checkbox" id="authorAllReq"> все обязательные замечания закрыты</label>
+    <label class="checklist"><input type="checkbox" id="authorPing"> оставлен комментарий «@partner, прошу повторную проверку»</label>
+  </div>
+</section>
+
+<!-- ============ REPORT ============ -->
+<section id="report">
+  <h2>📊 Итог</h2>
+  <div class="card">
+    <div class="progress"><div id="finalProgress"></div></div>
+    <div id="finalText" class="muted"></div>
+  </div>
+  <div class="card" id="findings"></div>
+  <button class="primary" id="downloadBtn">Скачать review.md</button>
+</section>
+
+</main>
+
+<div class="footer">Практическое задание по Code Review · всё в одном HTML-файле</div>
+
+<script>
+/* ================== ДАННЫЕ РЕПОЗИТОРИЯ ================== */
+
+const REPO = {
+  main: {
+    "README.md": `# Simple Calculator
+
+Простой калькулятор в цикле.
+
+## Запуск
+
+python calc.py
+`,
+    ".gitignore": `# TODO: добавить __pycache__, *.pyc, venv/ и т.п.
+`,
+    "calc.py": `while True:
+    cmd = input("Команда (+, -, *, /, q): ")
+    if cmd == "q":
+        print("Выход")
+        break
+    else:
+        print("Неизвестная команда")
+`,
+    "templates/review_template.md": `# Code Review — [ФИО] → PR #[номер]\n(шаблон)\n`
+  },
+  pr1: {
+    title: "PR №1 — хороший, но с проблемами",
+    description: "Сделал калькулятор",
+    files: {
+      "calc.py": `import os
+import sys
+
+while True:
+    cmd = input("Команда (+, -, *, /, q): ")
+    if cmd == "q":
+        print("Выход")
+        break
+
+    if cmd == "+":
+        a = input("Первое число: ")
+        b = input("Второе число: ")
+        print("Результат:", a, "+", b)
+
+    elif cmd == "-":
+        a = input("Первое число: ")
+        b = input("Второе число: ")
+        print("Результат:", a, "-", b)
+
+    elif cmd == "*":
+        a = input("Первое число: ")
+        b = input("Второе число: ")
+        print("Результат:", a, "*", b)
+
+    elif cmd == "/":
+        a = input("Первое число: ")
+        b = input("Второе число: ")
+        if b == "0":
+            print("Ошибка: деление на ноль")
+        else:
+            print("Результат:", a, "/", b)
+
+    else:
+        print("Неизвестная команда")
+`,
+      "todo.txt": `- добавить возведение в степень
+- спросить у препода про try/except
+- тест
+`,
+      "__pycache__/calc.cpython-311.pyc": "[бинарный файл]"
+    }
+  },
+  pr2: {
+    title: "PR №2 — есть баги и мусор",
+    description: "готово",
+    files: {
+      "calc.py": `while True:
+    cmd = input("Команда: ")
+    if cmd == "Q":
+        print("Выход")
+        break
+
+    if cmd == "+":
+        a = input("a = ")
+        b = input("b = ")
+        print(a, "+", b)
+    elif cmd == "-":
+        a = input("a = ")
+        b = input("b = ")
+        print(a, "-", b)
+    elif cmd == "*":
+        a = input("a = ")
+        b = input("b = ")
+        print(a, "*", b)
+    elif cmd == "/":
+        a = input("a = ")
+        b = input("b = ")
+        print(a, "/", b)
+    else:
+        print("Неизвестная команда")
+`,
+      "draft.py": `# черновик калькулятора, не удалять!!!
+# def calc(x, y, op):
+#     if op == "+":
+#         return x + y
+print("test")
+`,
+      "screenshot.png": "[бинарный файл]"
+    }
+  }
+};
+
+/* ================== КЛЮЧИ ДЛЯ КЛЮЧЕВЫХ ПРОБЛЕМ ================== */
+
+const EXPECTED = {
+  pr1: [
+    { id: "pr1_unused_import_os", text: "calc.py:1 — import os не используется", type: "req" },
+    { id: "pr1_unused_import_sys", text: "calc.py:2 — import sys не используется", type: "req" },
+    { id: "pr1_todo", text: "todo.txt — личный черновик", type: "req" },
+    { id: "pr1_pyc", text: "__pycache__/…pyc — бинарный мусор, должен быть в .gitignore", type: "req" },
+    { id: "pr1_readme", text: "README.md — нет описания команд, примера, версии Python", type: "rec" },
+    { id: "pr1_desc", text: "Описание PR «Сделал калькулятор» — не по шаблону", type: "rec" },
+    { id: "pr1_ok", text: "Логика корректна — не придираться к работающему коду", type: "ok" }
+  ],
+  pr2: [
+    { id: "pr2_Q", text: "calc.py:3 — выход по «Q», а по задаче по «q»", type: "req" },
+    { id: "pr2_div0", text: "calc.py — нет проверки деления на ноль в ветке «/»", type: "req" },
+    { id: "pr2_draft", text: "draft.py — черновик с закомментированным кодом", type: "req" },
+    { id: "pr2_screenshot", text: "screenshot.png — не относится к задаче", type: "req" },
+    { id: "pr2_prompt", text: "calc.py:2 — приглашение не подсказывает доступные команды", type: "rec" },
+    { id: "pr2_result", text: "calc.py — нет «Результат:», просто print(a, op, b)", type: "rec" },
+    { id: "pr2_readme", text: "README.md — не обновлён", type: "rec" }
+  ]
+};
+
+/* ================== ХРАНИЛИЩЕ ================== */
+
+const STORAGE_KEY = "code_review_hw_v1";
+let state = loadState();
+
+function loadState() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    return raw ? JSON.parse(raw) : defaultState();
+  } catch { return defaultState(); }
+}
+function defaultState() {
+  return {
+    checks: {},           // id -> bool (соответствие задаче)
+    prTemplate: "",
+    extraFiles: {},       // имя файла -> bool
+    readme: ["", "", ""],
+    issues: [],           // {pr, file, line, text, type}
+    rules: ["", "", "", "", ""],
+    rewrites: [
+      { before: "", after: "" },
+      { before: "", after: "" }
+    ],
+    author: { fixed: "", notFixed: "", sameBranch: false, allReq: false, ping: false }
+  };
+}
+function saveState() {
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+  updateProgress();
+}
+function resetState() {
+  if (!confirm("Сбросить все ответы?")) return;
+  state = defaultState();
+  saveState();
+  location.reload();
+}
+
+/* ================== РЕНДЕР ФАЙЛОВ PR ================== */
+
+function renderFiles(containerId, prKey) {
+  const container = document.getElementById(containerId);
+  const pr = REPO[prKey];
+  let html = "";
+  for (const [name, content] of Object.entries(pr.files)) {
+    const isBinary = name.endsWith(".pyc") || name.endsWith(".png");
+    let body = "";
+    if (isBinary) {
+      body = `<div class="muted">${content}</div>`;
+    } else {
+      const lines = content.split("\n");
+      body = lines.map((line, i) => {
+        const cls = "line";
+        return `<div class="${cls}"><span class="ln">${i + 1}</span><span>${escapeHtml(line) || " "}</span></div>`;
+      }).join("");
+    }
+    html += `
+      <div class="file">
+        <div class="file-head">
+          <span class="name">${escapeHtml(name)}</span>
+          <span class="muted">${isBinary ? "binary" : "text"}</span>
+        </div>
+        ${body}
+      </div>`;
+  }
+  container.innerHTML = html;
+}
+
+function escapeHtml(s) {
+  return s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+}
+
+/* ================== ЧЕК-ЛИСТЫ ================== */
+
+const TASK_ITEMS = [
+  "цикл while с запросом команды",
+  "команда + (сложить)",
+  "команда - (вычесть)",
+  "команда * (умножить)",
+  "команда / (разделить) + проверка деления на ноль",
+  "неизвестная команда — выводится сообщение",
+  "выход по q"
+];
+
+function renderChecklist(containerId, prKey) {
+  const container = document.getElementById(containerId);
+  container.innerHTML = TASK_ITEMS.map((text, i) => {
+    const id = `${prKey}_task_${i}`;
+    const checked = state.checks[id] ? "checked" : "";
+    return `<label><input type="checkbox" data-check="${id}" ${checked}> <span>${escapeHtml(text)}</span></label>`;
+  }).join("");
+  container.querySelectorAll("input[type=checkbox]").forEach(cb => {
+    cb.addEventListener("change", () => {
+      state.checks[cb.dataset.check] = cb.checked;
+      saveState();
+    });
+  });
+}
+
+const EXTRA_FILES = [
+  { id: "extra_todo", text: "todo.txt (PR №1)" },
+  { id: "extra_pyc", text: "__pycache__/calc.cpython-311.pyc (PR №1)" },
+  { id: "extra_draft", text: "draft.py (PR №2)" },
+  { id: "extra_screenshot", text: "screenshot.png (PR №2)" }
+];
+
+function renderExtraFiles() {
+  const container = document.getElementById("extraFiles");
+  container.innerHTML = EXTRA_FILES.map(f => {
+    const checked = state.extraFiles[f.id] ? "checked" : "";
+    return `<label><input type="checkbox" data-extra="${f.id}" ${checked}> <span>${escapeHtml(f.text)}</span></label>`;
+  }).join("");
+  container.querySelectorAll("input[type=checkbox]").forEach(cb => {
+    cb.addEventListener("change", () => {
+      state.extraFiles[cb.dataset.extra] = cb.checked;
+      saveState();
+    });
+  });
+}
+
+/* ================== ЗАМЕЧАНИЯ ================== */
+
+function renderIssues() {
+  const tbody = document.querySelector("#issuesTable tbody");
+  tbody.innerHTML = state.issues.map((iss, i) => {
+    const pill = iss.type === "req"
+      ? `<span class="pill req">обязательное</span>`
+      : `<span class="pill rec">рекомендательное</span>`;
+    return `<tr>
+      <td>${escapeHtml(iss.pr)}</td>
+      <td><code>${escapeHtml(iss.file)}</code></td>
+      <td>${escapeHtml(iss.line)}</td>
+      <td>${escapeHtml(iss.text)}</td>
+      <td>${pill}</td>
+      <td><button class="ghost" data-del="${i}">×</button></td>
+    </tr>`;
+  }).join("");
+  tbody.querySelectorAll("button[data-del]").forEach(btn => {
+    btn.addEventListener("click", () => {
+      state.issues.splice(Number(btn.dataset.del), 1);
+      saveState();
+      renderIssues();
+    });
+  });
+}
+
+/* ================== ПРОГРЕСС ================== */
+
+function updateProgress() {
+  const total = 7 + 1 + 4 + 3 + 5 + 10 + 3;
+  let done = 0;
+
+  // соответствие задаче (по 7 на каждый PR -> но считаем по 1 за PR, если все отмечены)
+  ["pr1", "pr2"].forEach(pr => {
+    const all = TASK_ITEMS.every((_, i) => state.checks[`${pr}_task_${i}`]);
+    if (all) done += 1;
+  });
+
+  if (state.prTemplate.trim().length > 10) done += 1;
+  done += Object.values(state.extraFiles).filter(Boolean).length;
+  done += state.readme.filter(r => r.trim().length > 0).length;
+  done += Math.min(5, state.issues.length);
+  done += state.rules.filter(r => r.trim().length > 0).length;
+  done += state.rewrites.filter(r => r.after.trim().length > 0).length;
+  if (state.author.sameBranch && state.author.allReq && state.author.ping) done += 1;
+
+  const pct = Math.min(100, Math.round(done / total * 100));
+  document.getElementById("globalProgress").style.width = pct + "%";
+  document.getElementById("globalProgressText").textContent = pct + "%";
+  document.getElementById("finalProgress").style.width = pct + "%";
+
+  // финальный отчёт
+  const findings = [];
+  EXPECTED.pr1.forEach(e => {
+    const found = state.issues.some(i => i.text.toLowerCase().includes(e.id.split("_").pop()) || i.text.toLowerCase().includes(e.text.toLowerCase().split(" — ")[0]));
+    // простая эвристика: считаем найденным, если в тексте есть ключевое слово
+    const key = e.text.toLowerCase().split(" ")[0].replace(/[^a-zа-я0-9]/gi, "");
+    const ok = state.issues.some(i => i.text.toLowerCase().includes(key));
+    if (ok) findings.push({ ok: true, text: e.text });
+    else findings.push({ ok: false, text: e.text });
+  });
+  EXPECTED.pr2.forEach(e => {
+    const key = e.text.toLowerCase().split(" ")[0].replace(/[^a-zа-я0-9]/gi, "");
+    const ok = state.issues.some(i => i.text.toLowerCase().includes(key));
+    if (ok) findings.push({ ok: true, text: e.text });
+    else findings.push({ ok: false, text: e.text });
+  });
+
+  const findingsBox = document.getElementById("findings");
+  const foundCount = findings.filter(f => f.ok).length;
+  findingsBox.innerHTML = `
+    <h3>Найдено проблем: ${foundCount} / ${findings.length}</h3>
+    <ul>
+      ${findings.map(f => `<li class="${f.ok ? "result-good" : "result-bad"}">${f.ok ? "✔" : "�’"} ${escapeHtml(f.text)}</li>`).join("")}
+    </ul>
+    <p class="muted">Подсказка: замечание считается найденным, если в его тексте есть первое слово-ключ из эталона. Пишите конкретно: «calc.py:1 import os не используется».</p>
+  `;
+  document.getElementById("finalText").textContent = pct + "% выполнения";
+}
+
+/* ================== СКАЧИВАНИЕ review.md ================== */
+
+function buildReviewMd() {
+  const lines = [];
+  lines.push("# Code Review — практическое задание");
+  lines.push("");
+  lines.push("## 1. Соответствие задаче");
+  ["PR №1", "PR №2"].forEach((pr, idx) => {
+    lines.push(`### ${pr}`);
+    TASK_ITEMS.forEach((t, i) => {
+      const key = idx === 0 ? `pr1_task_${i}` : `pr2_task_${i}`;
+      lines.push(`- [${state.checks[key] ? "x" : " "}] ${t}`);
+    });
+    lines.push("");
+  });
+  lines.push("## 2. Шаблон описания PR");
+  lines.push(state.prTemplate || "(не заполнено)");
+  lines.push("");
+  lines.push("## 3. Лишние файлы");
+  EXTRA_FILES.forEach(f => {
+    if (state.extraFiles[f.id]) lines.push(`- ${f.text}`);
+  });
+  lines.push("");
+  lines.push("## 4. README — 3 улучшения");
+  state.readme.forEach((r, i) => lines.push(`${i + 1}. ${r || "(не заполнено)"}`));
+  lines.push("");
+  lines.push("## 5. Замечания");
+  lines.push("| PR | Файл | Строка | Что не так | Тип |");
+  lines.push("|---|---|---|---|---|");
+  state.issues.forEach(i => {
+    lines.push(`| ${i.pr} | ${i.file} | ${i.line} | ${i.text} | ${i.type === "req" ? "обязательное" : "рекомендательное"} |`);
+  });
+  lines.push("");
+  lines.push("## 6. Этика обратной связи");
+  lines.push("### 5 правил");
+  state.rules.forEach((r, i) => lines.push(`${i + 1}. ${r || "(не заполнено)"}`));
+  lines.push("");
+  lines.push("### Переписанные замечания");
+  state.rewrites.forEach((r, i) => {
+    lines.push(`**${i + 1}.**`);
+    lines.push(`- Было: ${r.before || "(не заполнено)"}`);
+    lines.push(`- Стало: ${r.after || "(не заполнено)"}`);
+  });
+  lines.push("");
+  lines.push("## 7. Ответ автора PR");
+  lines.push(`- [${state.author.sameBranch ? "x" : " "}] исправлено в той же ветке`);
+  lines.push(`- [${state.author.allReq ? "x" : " "}] обязательные замечания закрыты`);
+  lines.push(`- [${state.author.ping ? "x" : " "}] оставлен комментарий о повторной проверке`);
+  lines.push("");
+  lines.push("### Исправлено");
+  lines.push(state.author.fixed || "(не заполнено)");
+  lines.push("");
+  lines.push("### Не исправлено (с причиной)");
+  lines.push(state.author.notFixed || "(не заполнено)");
+  return lines.join("\n");
+}
+
+function downloadReview() {
+  const blob = new Blob([buildReviewMd()], { type: "text/markdown;charset=utf-8" });
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = "review.md";
+  a.click();
+  URL.revokeObjectURL(a.href);
+}
+
+/* ================== НАВИГАЦИЯ ================== */
+
+function initNav() {
+  const buttons = document.querySelectorAll("#nav button");
+  buttons.forEach(btn => {
+    btn.addEventListener("click", () => {
+      buttons.forEach(b => b.classList.remove("active"));
+      btn.classList.add("active");
+      document.querySelectorAll("main section").forEach(s => s.classList.remove("active"));
+      document.getElementById(btn.dataset.tab).classList.add("active");
+      updateProgress();
+    });
+  });
+}
+
+/* ================== ИНИЦИАЛИЗАЦИЯ ================== */
+
+function init() {
+  renderFiles("pr1Files", "pr1");
+  renderFiles("pr2Files", "pr2");
+  renderChecklist("checkPr1", "pr1");
+  renderChecklist("checkPr2", "pr2");
+  renderExtraFiles();
+  renderIssues();
+
+  // восстановление полей
+  const prTemplate = document.getElementById("prTemplate");
+  prTemplate.value = state.prTemplate;
+  prTemplate.addEventListener("input", () => { state.prTemplate = prTemplate.value; saveState(); });
+
+  ["readme1", "readme2", "readme3"].forEach((id, i) => {
+    const el = document.getElementById(id);
+    el.value = state.readme[i] || "";
+    el.addEventListener("input", () => { state.readme[i] = el.value; saveState(); });
+  });
+
+  ["rule1", "rule2", "rule3", "rule4", "rule5"].forEach((id, i) => {
+    const el = document.getElementById(id);
+    el.value = state.rules[i] || "";
+    el.addEventListener("input", () => { state.rules[i] = el.value; saveState(); });
+  });
+
+  ["rewrite1Before", "rewrite1After", "rewrite2Before", "rewrite2After"].forEach((id) => {
+    const el = document.getElementById(id);
+    const [idx, field] = id === "rewrite1Before" ? [0, "before"]
+                      : id === "rewrite1After" ? [0, "after"]
+                      : id === "rewrite2Before" ? [1, "before"]
+                      : [1, "after"];
+    el.value = state.rewrites[idx][field] || "";
+    el.addEventListener("input", () => {
+      state.rewrites[idx][field] = el.value;
+      saveState();
+    });
+  });
+
+  document.getElementById("authorFixed").value = state.author.fixed;
+  document.getElementById("authorFixed").addEventListener("input", e => {
+    state.author.fixed = e.target.value; saveState();
+  });
+  document.getElementById("authorNotFixed").value = state.author.notFixed;
+  document.getElementById("authorNotFixed").addEventListener("input", e => {
+    state.author.notFixed = e.target.value; saveState();
+  });
+  ["authorSameBranch", "authorAllReq", "authorPing"].forEach(id => {
+    const el = document.getElementById(id);
+    const key = id === "authorSameBranch" ? "sameBranch"
+              : id === "authorAllReq" ? "allReq" : "ping";
+    el.checked = state.author[key];
+    el.addEventListener("change", () => {
+      state.author[key] = el.checked;
+      saveState();
+    });
+  });
+
+  document.getElementById("addIssue").addEventListener("click", () => {
+    const pr = document.getElementById("newIssuePr").value;
+    const file = document.getElementById("newIssueFile").value.trim();
+    const line = document.getElementById("newIssueLine").value.trim();
+    const text = document.getElementById("newIssueText").value.trim();
+    const type = document.getElementById("newIssueType").value;
+    if (!file || !text) {
+      alert("Заполните файл и текст замечания");
+      return;
+    }
+    state.issues.push({ pr, file, line, text, type });
+    document.getElementById("newIssueFile").value = "";
+    document.getElementById("newIssueLine").value = "";
+    document.getElementById("newIssueText").value = "";
+    saveState();
+    renderIssues();
+  });
+
+  document.getElementById("downloadBtn").addEventListener("click", downloadReview);
+  document.getElementById("resetBtn").addEventListener("click", resetState);
+
+  initNav();
+  updateProgress();
+}
+
+init();
+</script>
+</body>
+</html>
